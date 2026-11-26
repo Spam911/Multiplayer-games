@@ -11,6 +11,7 @@ const accounts = require('./accounts');
 const XP = {
   slither: { perFood: 2, perScore: 4, win: 120, max: 400 },
   chess:   { win: 150, draw: 60, loss: 25, resign: 10, max: 200 },
+  checkers: { win: 130, draw: 55, loss: 20, resign: 8, max: 180 },
   storm:   { perKill: 35, survive: 40, placeBonus: [200, 120, 80, 60, 45, 35, 25, 20, 15, 10], max: 700 },
 };
 
@@ -32,7 +33,7 @@ function reward(account, gameId, payload = {}) {
     win = payload.rank === 1;
     xp = score * rule.perScore + (win ? rule.win : 0);
     detail = { score, place: payload.rank || 0 };
-  } else if (gameId === 'chess') {
+  } else if (gameId === 'chess' || gameId === 'checkers') {
     win = payload.result === 'win';
     const draw = payload.result === 'draw';
     xp = win ? rule.win : draw ? rule.draw : payload.result === 'resign' ? rule.resign : rule.loss;

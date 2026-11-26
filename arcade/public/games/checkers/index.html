@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkers</title>
+<link rel="stylesheet" href="/account.css">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,var(--bg,#16234a) 0,#0b0f1a 60%);color:#fff;font-family:system-ui,sans-serif;transition:background .4s}
+  [hidden]{display:none!important}
+  .wrap{max-width:960px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{display:flex;align-items:center;gap:10px;margin:0;font-size:26px;letter-spacing:2px;flex:1}
+  .info{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);
+    color:#cfe0ff;font:italic 700 15px/1 Georgia,serif;cursor:pointer;transition:.15s}
+  .info:hover{border-color:#30d158;color:#fff;background:rgba(48,209,88,.18)}
+  .back{color:#cfe0ff;text-decoration:none;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);font-size:13px;white-space:nowrap}
+  .back:hover{border-color:#30d158;color:#fff}
+  .conn{font-size:13px;padding:4px 10px;border-radius:99px;background:#22305a}
+  .conn.ok{background:#14532d}
+  .conn.bad{background:#7f1d1d}
+  h2{font-size:18px;margin:26px 0 10px}
+  #banners{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#1b2750;border:2px solid #3b5bdb}
+  .banner.wait{border-color:#555;background:#161d36}
+  .banner span{flex:1;min-width:140px}
+  .btn{padding:8px 16px;border:0;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;background:#30d158;color:#04210d}
+  .btn.sec{background:#2c3a5c;color:#fff}
+  .btn.red{background:#ff453a;color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row2{display:flex;gap:8px}
+  .row2 .btn{flex:1}
+  .prow{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:#121a30;border:2px solid #22305a}
+  .pname{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:12px;padding:3px 9px;border-radius:99px}
+  .badge.idle{background:#14532d}
+  .badge.playing{background:#5c3b00}
+  #empty{opacity:.7;line-height:1.5}
+  .game{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;justify-content:center;margin-top:16px}
+  .left{display:flex;flex-direction:column;gap:8px}
+  .bar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:#121a30;border:2px solid transparent;font-weight:600}
+  .bar.turn{border-color:#30d158}
+  .cnt{font-size:12px;font-weight:400;opacity:.65}
+  .dot{width:14px;height:14px;border-radius:50%;border:2px solid #888}
+  .dot.wh{background:#f2f2f2}.dot.bk{background:#111}
+  .board{--s:min(94vw,calc(100vh - 250px),620px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center}
+  .sq.l{background:var(--sq-light,#e8d6b0);cursor:default}
+  .sq.d{background:var(--sq-dark,#8a5a2b);cursor:pointer}
+  .sq.last{box-shadow:inset 0 0 0 100px rgba(255,235,59,.34)}
+  .sq.sel{box-shadow:inset 0 0 0 100px rgba(80,160,255,.5)}
+  .sq.trail{box-shadow:inset 0 0 0 100px rgba(80,160,255,.26)}
+  .sq.tgt::before{content:'';position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(0,0,0,.34);z-index:2}
+  .sq.cap::before{width:84%;height:84%;background:none;border:4px solid rgba(255,70,70,.8)}
+  .co{position:absolute;font-size:10px;font-style:normal;font-weight:700;line-height:1;opacity:.55;color:#000}
+  .co.f{right:3px;bottom:2px}
+  .co.r{left:3px;top:2px}
+  .sq.d .co{color:#f7e9cc;opacity:.5}
+  .disc{position:relative;z-index:1;width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .disc.w{background:radial-gradient(circle at 34% 28%,#fff,#e4e4e4 62%,#b3b3b3);box-shadow:0 2px 3px #0007,inset 0 0 0 2px #ffffffaa}
+  .disc.b{background:radial-gradient(circle at 34% 28%,#666,#262626 62%,#070707);box-shadow:0 2px 3px #0009,inset 0 0 0 2px #ffffff26}
+  .disc::after{content:'';position:absolute;inset:19%;border-radius:50%;border:2px solid rgba(0,0,0,.16)}
+  .disc.b::after{border-color:rgba(255,255,255,.14)}
+  .disc.k::after{content:'♛';border:0;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--s)/10*.46);line-height:1}
+  .disc.w.k::after{color:#9a6b12;text-shadow:0 1px 0 #ffffffaa}
+  .disc.b.k::after{color:#f5c451;text-shadow:0 1px 2px #000}
+  .panel{flex:1 1 230px;max-width:340px;min-width:200px;display:flex;flex-direction:column;gap:12px}
+  #status{padding:12px 14px;border-radius:12px;background:#121a30;border:2px solid #22305a;line-height:1.4}
+  #status.over{border-color:#ffd60a}
+  #moves{height:200px;overflow-y:auto;padding:10px 12px;border-radius:12px;background:#121a30;border:2px solid #22305a;font-size:14px;line-height:1.7}
+  /* One row per move: number, white's move, black's move. Draughts notation
+     (h8xj6xh4) is wider than chess SAN, so letting these wrap inline shuffled
+     the move numbers into the middle of the list. */
+  #moves .mrow{display:grid;grid-template-columns:26px 1fr 1fr;gap:0 8px}
+  #moves b{opacity:.5;font-weight:400}
+  #moves span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,16,.8);z-index:10;padding:16px}
+  .modal{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px;border-radius:16px;background:#121a30;border:2px solid #22305a}
+  .modal input{padding:12px 16px;font-size:18px;border-radius:10px;border:2px solid #2c3a5c;background:#101830;color:#fff;width:240px;text-align:center;outline:none}
+  .rules{width:min(660px,100%);max-height:88vh;padding:0;gap:0;align-items:stretch;text-align:left;overflow:hidden}
+  .rhead{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:2px solid #22305a}
+  .rhead h2{margin:0;font-size:19px;flex:1}
+  .rhead .x{width:32px;height:32px;border-radius:8px;border:2px solid #2c3a5c;background:#1b2750;color:#fff;cursor:pointer;font-size:14px}
+  .rbody{overflow-y:auto;padding:6px 20px 22px;line-height:1.55;font-size:14px}
+  .rbody .lead{margin:12px 0 4px;opacity:.8}
+  .rbody h3{margin:18px 0 6px;font-size:15px;color:#9fd3a7;letter-spacing:.3px}
+  .rbody ul{margin:0;padding-left:20px}
+  .rbody li{margin:4px 0}
+  .rbody em{color:#ffd60a;font-style:normal;font-weight:600}
+  #toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:20;pointer-events:none}
+  .toast{padding:10px 16px;border-radius:10px;background:#2c3a5c;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+
+<div id="gate" class="overlay" hidden>
+  <div class="modal">
+    <div style="font-size:22px;font-weight:700">Choose a nickname</div>
+    <input id="gname" maxlength="16" placeholder="Nickname" autocomplete="off">
+    <button class="btn" id="gjoin">Join</button>
+  </div>
+</div>
+
+<div id="rules" class="overlay" hidden>
+  <div class="modal rules" role="dialog" aria-modal="true" aria-label="Rules of international draughts">
+    <div class="rhead">
+      <h2>International draughts — the rules</h2>
+      <button class="x" id="rulesClose" aria-label="Close rules">✕</button>
+    </div>
+    <div class="rbody">
+      <p class="lead">Checkers played by FMJD rules: a 10×10 board, twenty pieces a side, compulsory captures and flying kings.</p>
+
+      <h3>Board and start</h3>
+      <ul>
+        <li>The board is 10×10 and only the 50 dark squares are used.</li>
+        <li>Each side starts with 20 men on the four rows nearest to them; white moves first.</li>
+        <li>White’s men move up the board towards rank 10, black’s move down towards rank 1.</li>
+      </ul>
+
+      <h3>Moving</h3>
+      <ul>
+        <li>A man moves one square diagonally forward.</li>
+        <li>A man captures by jumping over an adjacent enemy piece onto the empty square immediately beyond it — forwards <em>or backwards</em>.</li>
+        <li>Several jumps can be chained into one move, and a capture must be continued while more are available.</li>
+      </ul>
+
+      <h3>Captures are compulsory</h3>
+      <ul>
+        <li>If a capture is possible you must play one: quiet moves are illegal while a capture exists.</li>
+        <li>You must choose a sequence that takes the <em>greatest number of pieces</em>. Between equal choices you are free.</li>
+        <li>Captured pieces leave the board only after the whole move, so they still block the path. The same piece can never be jumped twice, but an empty square may be passed more than once — even your own starting square.</li>
+      </ul>
+
+      <h3>Kings</h3>
+      <ul>
+        <li>A man that ends its move on the far row is crowned a king.</li>
+        <li>Kings move any number of empty squares diagonally and capture from a distance: they may land on any empty square beyond the piece they take.</li>
+        <li>A king can also take several pieces in one move.</li>
+        <li>A man that only <em>passes over</em> the far row during a capture is not crowned; it is crowned only if the move ends there.</li>
+      </ul>
+
+      <h3>Winning and drawing</h3>
+      <ul>
+        <li>You win by capturing every enemy piece, or by leaving your opponent with no legal move.</li>
+        <li>A game is drawn when the same position occurs three times with the same side to move, or after 25 moves each with kings only and no captures.</li>
+        <li>There are no draw offers here — resign if you want to stop.</li>
+      </ul>
+
+      <h3>Playing here</h3>
+      <ul>
+        <li>Click one of your pieces, then a highlighted square. For a chain of jumps keep clicking the next red-ringed square until the move is complete.</li>
+        <li>If several pieces can capture, only the moves taking the most pieces light up.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Lobby</a>
+    <h1>⚫ CHECKERS <button class="info" id="rulesBtn" title="Rules of international draughts" aria-label="Show the rules">i</button></h1>
+    <span id="acctChip" class="conn bad" style="cursor:pointer">👤 …</span>
+    <span id="shopBtn" class="conn ok" style="cursor:pointer" title="Buy board themes">🛒 Shop</span>
+    <span id="conn" class="conn bad">Connecting…</span>
+  </header>
+
+  <div id="banners"></div>
+
+  <section id="vLobby">
+    <h2>Players online <span id="pcount"></span></h2>
+    <div id="plist"></div>
+    <p id="empty">No one else is online yet. Share the link with a friend, or open this page on another device to try it out.</p>
+  </section>
+
+  <section id="vGame" hidden>
+    <div class="game">
+      <div class="left">
+        <div class="bar" id="oppBar"><span class="dot" id="oppDot"></span><span id="oppName"></span><span class="cnt" id="oppCount"></span></div>
+        <div class="board" id="board"></div>
+        <div class="bar" id="meBar"><span class="dot" id="meDot"></span><span id="meName"></span><span class="cnt" id="meCount"></span></div>
+      </div>
+      <div class="panel">
+        <div id="status"></div>
+        <div id="moves"></div>
+        <div class="row2">
+          <button class="btn red" id="resign">Resign</button>
+          <button class="btn" id="rematch" hidden>Rematch</button>
+        </div>
+        <button class="btn sec" id="backBtn" hidden>Back to players</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="/account.js"></script>
+<script src="/account-ui.js"></script>
+<script src="/shop-ui.js"></script>
+
+<script>
+// Identifies this tab so a resume token stored in sessionStorage (which every
+// tab of this origin shares) is only honoured by the tab that saved it.
+const TAB_ID = Math.random().toString(36).slice(2);
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const FILES = 'abcdefghij';
+const sqName = (r, c) => FILES[c] + (10 - r);
+
+let name = (localStorage.getItem('nickname') || '').trim();
+let ws = null, me = null, players = [], state = null, out = null;
+let selected = null, prefix = [];   // prefix = jump squares picked so far
+const incoming = new Map();
+
+// ---------- helpers ----------
+function toast(text) {
+  const t = el('div', 'toast', text);
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function setConn(text, ok) {
+  $('conn').textContent = text;
+  $('conn').className = 'conn ' + (ok ? 'ok' : 'bad');
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+// ---------- connection ----------
+function connect() {
+  setConn('Connecting…', false);
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/checkers`);
+  ws.onopen = () => {
+    const mine = sessionStorage.getItem('checkers-token-owner');
+    const stored = sessionStorage.getItem('checkers-token');
+    const token = (mine === TAB_ID && stored) ? stored : undefined;
+    send({ t: 'hello', name: Account.nickname(name), token });
+  };
+  ws.onmessage = ev => handle(JSON.parse(ev.data));
+  ws.onclose = () => {
+    setConn('Disconnected — reconnecting…', false);
+    incoming.clear(); out = null; renderBanners(); renderPlayers();
+    setTimeout(connect, 1500);
+  };
+}
+
+function handle(m) {
+  switch (m.t) {
+    case 'welcome':
+      me = { id: m.id, name: m.name };
+      sessionStorage.setItem('checkers-token', m.token);
+      sessionStorage.setItem('checkers-token-owner', TAB_ID);
+      setConn('Online as ' + m.name, true);
+      if (m.account && Account.user) Account.load().then(paintAccount);
+      break;
+    case 'reward':
+      Account.rewardToast(m.reward);
+      Account.load().then(paintAccount);
+      break;
+    case 'players': players = m.list; renderPlayers(); break;
+    case 'incoming': incoming.set(m.cid, m.from); renderBanners(); break;
+    case 'incoming_end': incoming.delete(m.cid); renderBanners(); break;
+    case 'outgoing': out = { cid: m.cid, to: m.to }; renderBanners(); renderPlayers(); break;
+    case 'outgoing_end': {
+      if (m.cid && (!out || out.cid !== m.cid)) break;
+      out = null;
+      const why = {
+        declined: `${m.name} declined your challenge`,
+        expired: `${m.name} didn't answer in time`,
+        busy: `${m.name} is already in a game`,
+        offline: `${m.name} went offline`,
+      }[m.reason];
+      if (why) toast(why);
+      renderBanners(); renderPlayers();
+      break;
+    }
+    case 'state': {
+      state = m; selected = null; prefix = []; out = null;
+      renderBanners(); renderPlayers(); showView(); renderGame();
+      break;
+    }
+    case 'error': toast(m.msg); break;
+  }
+}
+
+// ---------- lobby UI ----------
+function renderPlayers() {
+  const list = $('plist');
+  list.textContent = '';
+  const others = players.filter(p => !me || p.id !== me.id)
+    .sort((a, b) => a.status === b.status ? a.name.localeCompare(b.name) : (a.status === 'idle' ? -1 : 1));
+  $('pcount').textContent = others.length ? `(${others.length})` : '';
+  $('empty').hidden = others.length > 0;
+  for (const p of others) {
+    const row = el('div', 'prow');
+    row.append(el('span', 'pname', p.name), el('span', 'badge ' + p.status, p.status === 'idle' ? 'Available' : 'In game'));
+    const b = el('button', 'btn');
+    b.dataset.id = p.id;
+    if (out && out.to.id === p.id) { b.textContent = 'Requested'; b.disabled = true; }
+    else { b.textContent = 'Challenge'; b.disabled = p.status !== 'idle'; }
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+}
+$('plist').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && !b.disabled) send({ t: 'challenge', to: +b.dataset.id });
+});
+
+function renderBanners() {
+  const box = $('banners');
+  box.textContent = '';
+  for (const [cid, from] of incoming) {
+    const d = el('div', 'banner');
+    const s = el('span'); s.append('⚫ ', Object.assign(el('b'), { textContent: from.name }), ' challenges you to a game!');
+    const acc = el('button', 'btn acc', 'Accept'), dec = el('button', 'btn sec dec', 'Decline');
+    acc.dataset.cid = dec.dataset.cid = cid;
+    d.append(s, acc, dec);
+    box.appendChild(d);
+  }
+  if (out) {
+    const d = el('div', 'banner wait');
+    const s = el('span'); s.append('Waiting for ', Object.assign(el('b'), { textContent: out.to.name }), ' to answer…');
+    d.append(s, el('button', 'btn sec cancel', 'Cancel'));
+    box.appendChild(d);
+  }
+  document.title = incoming.size ? '(!) Challenge — Checkers' : 'Checkers';
+  if (state && state.over) $('rematch').hidden = !!out;
+}
+$('banners').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.classList.contains('cancel')) { send({ t: 'cancel' }); out = null; renderBanners(); renderPlayers(); return; }
+  const cid = +b.dataset.cid;
+  send({ t: 'respond', cid, accept: b.classList.contains('acc') });
+  incoming.delete(cid); renderBanners();
+});
+
+function showView() {
+  $('vLobby').hidden = !!state;
+  $('vGame').hidden = !state;
+}
+
+// ---------- game UI ----------
+function statusText(S) {
+  if (S.over) {
+    if (S.result === '1/2-1/2') return 'Draw — ' + S.reason + '.';
+    const won = S.result === (S.color === 'w' ? '1-0' : '0-1');
+    if (S.reason === 'resignation') return won ? 'Your opponent resigned — you won!' : 'You resigned.';
+    if (S.reason === 'disconnect') return won ? 'Your opponent disconnected — you won.' : 'You were disconnected and forfeited.';
+    if (S.reason === 'blocked') return won ? 'Your opponent has no legal move — you won! 🎉' : 'You have no legal move — you lost.';
+    if (S.reason === 'no pieces left') return won ? 'All enemy pieces are taken — you won! 🎉' : 'All your pieces are gone — you lost.';
+    return won ? 'You won.' : 'You lost.';
+  }
+  const mine = S.turn === S.color;
+  let t;
+  if (mine) t = S.mustCapture
+    ? `Your turn — you must capture ${S.mustCapture} piece${S.mustCapture === 1 ? '' : 's'}.`
+    : 'Your turn.';
+  else t = `${S.opp}'s turn.`;
+  if (!S.oppOnline) t += ' Opponent disconnected — waiting up to 60 s…';
+  return t;
+}
+
+function renderGame() {
+  const S = state;
+  if (!S) return;
+  const flip = S.color === 'b';
+  const paths = selected ? ((S.legal && S.legal[selected]) || []) : [];
+  const active = paths.filter(m => m.p.length > prefix.length && prefix.every((sq, i) => m.p[i] === sq));
+  const next = new Set(active.map(m => m.p[prefix.length]));
+  const trail = new Set(prefix);
+  const current = selected && (prefix.length ? prefix[prefix.length - 1] : selected);
+
+  let html = '';
+  for (let dr = 0; dr < 10; dr++) for (let dc = 0; dc < 10; dc++) {
+    const r = flip ? 9 - dr : dr;
+    const c = flip ? 9 - dc : dc;
+    const sq = sqName(r, c);
+    const cls = ['sq', (r + c) % 2 === 1 ? 'd' : 'l'];
+    if (S.last && (S.last.from === sq || (S.last.path || []).includes(sq))) cls.push('last');
+    if (sq === selected || sq === current) cls.push('sel');
+    else if (trail.has(sq)) cls.push('trail');
+    if (next.has(sq)) {
+      cls.push('tgt');
+      if ((active.find(m => m.p[prefix.length] === sq) || {}).c) cls.push('cap');
+    }
+    const ch = S.board[r * 10 + c];
+    const disc = ch === '.' || !ch ? ''
+      : `<span class="disc ${ch.toLowerCase() === 'w' ? 'w' : 'b'}${ch === ch.toUpperCase() ? ' k' : ''}"></span>`;
+    html += `<div class="${cls.join(' ')}" data-sq="${sq}">`
+      + (dc === 0 ? `<i class="co r">${10 - r}</i>` : '')
+      + (dr === 9 ? `<i class="co f">${FILES[c]}</i>` : '')
+      + disc
+      + '</div>';
+  }
+  $('board').innerHTML = html;
+
+  $('oppName').textContent = S.opp;
+  $('meName').textContent = S.me;
+  $('oppCount').textContent = `${S.counts[S.color === 'w' ? 'b' : 'w']} pieces`;
+  $('meCount').textContent = `${S.counts[S.color]} pieces`;
+  $('oppDot').className = 'dot ' + (S.color === 'w' ? 'bk' : 'wh');
+  $('meDot').className = 'dot ' + (S.color === 'w' ? 'wh' : 'bk');
+  $('meBar').classList.toggle('turn', !S.over && S.turn === S.color);
+  $('oppBar').classList.toggle('turn', !S.over && S.turn !== S.color);
+  $('status').textContent = statusText(S);
+  $('status').classList.toggle('over', S.over);
+
+  const mv = $('moves');
+  mv.textContent = '';
+  for (let i = 0; i < S.history.length; i += 2) {
+    const row = el('div', 'mrow');
+    row.append(el('b', '', (i / 2 + 1) + '.'), el('span', '', S.history[i] || ''), el('span', '', S.history[i + 1] || ''));
+    mv.appendChild(row);
+  }
+  mv.scrollTop = mv.scrollHeight;
+  $('resign').hidden = S.over;
+  $('rematch').hidden = !S.over;
+  $('backBtn').hidden = !S.over;
+}
+
+$('board').addEventListener('click', e => {
+  const sqEl = e.target.closest('.sq');
+  if (!sqEl || !state || state.over) return;
+  if (state.turn !== state.color) { toast('Not your turn'); return; }
+  const sq = sqEl.dataset.sq;
+  const paths = (state.legal && state.legal[selected]) || [];
+
+  if (selected) {
+    if (sq === selected && !prefix.length) { selected = null; renderGame(); return; }
+    // Extend the jump chain through this square if a legal move passes here.
+    const fits = paths.filter(m =>
+      m.p.length > prefix.length &&
+      prefix.every((s, i) => m.p[i] === s) &&
+      m.p[prefix.length] === sq);
+    if (fits.length) {
+      const steps = prefix.concat(sq);
+      if (fits.some(m => m.p.length === steps.length)) {
+        send({ t: 'move', from: selected, path: steps });
+        selected = null; prefix = [];
+        return;
+      }
+      prefix = steps;
+      renderGame();
+      return;
+    }
+  }
+
+  selected = ((state.legal && state.legal[sq]) || []).length ? sq : null;
+  prefix = [];
+  renderGame();
+});
+
+$('resign').addEventListener('click', () => { if (confirm('Resign this game?')) send({ t: 'resign' }); });
+$('rematch').addEventListener('click', () => { out = null; send({ t: 'rematch' }); });
+$('backBtn').addEventListener('click', () => {
+  send({ t: 'leave' });
+  state = null; selected = null; prefix = [];
+  showView(); renderPlayers();
+});
+
+// ---------- rules dialog ----------
+function openRules(open) {
+  $('rules').hidden = !open;
+}
+$('rulesBtn').addEventListener('click', () => openRules(true));
+$('rulesClose').addEventListener('click', () => openRules(false));
+$('rules').addEventListener('click', e => { if (e.target === $('rules')) openRules(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') openRules(false); });
+
+// ---------- start ----------
+function begin() { $('gate').hidden = true; connect(); }
+
+// ---------- shop / board theme ----------
+// The equipped theme is pushed into CSS variables, so the board and the page
+// wash recolour without touching the drawing code.
+function applyTheme(theme) {
+  if (!theme) return;
+  const r = document.documentElement.style;
+  r.setProperty('--sq-light', theme.light);
+  r.setProperty('--sq-dark', theme.dark);
+  r.setProperty('--bg', theme.bg);
+}
+window.onShopChange = () => {
+  const eq = ShopUI.equipped('checkers');
+  if (eq && eq.theme) applyTheme(eq.theme);
+};
+$('shopBtn').onclick = () => ShopUI.open('checkers');
+// Order matters: the shop has to be read *after* the account is known, or it
+// loads as a guest and every owned item looks unowned.
+const applyEquippedTheme = () => {
+  const eq = ShopUI.equipped('checkers');
+  if (eq && eq.theme) applyTheme(eq.theme);
+};
+
+// Account chip: sign in/out without leaving the page.
+const acctDialog = AccountUI.mount({ onChange() { location.reload(); } });
+function paintAccount() {
+  const u = Account.user;
+  const chip = $('acctChip');
+  chip.textContent = u ? `👤 ${u.name} · Lv ${u.level} · ⛁ ${u.tokens}` : '👤 Sign in';
+  chip.className = 'conn ' + (u ? 'ok' : 'bad');
+  chip.title = u ? `${u.xp} XP — click to sign out` : 'Sign in to save progress';
+  $('gname').disabled = !!u;
+  $('gname').placeholder = u ? 'Playing as ' + u.name : 'Nickname';
+  if (!$('gname').value) $('gname').value = Account.nickname(name);
+  name = Account.nickname(name);
+}
+$('acctChip').onclick = () => Account.user
+  ? Account.logout().then(() => location.reload())
+  : acctDialog.open('login');
+Account.load().then(paintAccount).then(async () => {
+  await ShopUI.reload();      // after the account, so owned items are visible
+  applyEquippedTheme();
+  // localStorage is shared by every tab, so show the name gate instead of
+  // auto-joining unless there is a real account.
+  const autoJoin = !!Account.user;
+  if (autoJoin) begin();
+  else {
+    $('gate').hidden = false;
+    const join = () => {
+      const typed = $('gname').value.trim().slice(0, 16);
+      const n = Account.user ? Account.nickname() : (typed || Account.nickname());
+      if (!n) return;
+      if (!Account.user) localStorage.setItem('nickname', n);
+      name = n; begin();
+    };
+    $('gjoin').onclick = join;
+    $('gname').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+  }
+});
+</script>
+</body>
+</html>

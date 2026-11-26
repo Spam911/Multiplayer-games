@@ -22,6 +22,14 @@ module.exports = [
     module: './chess',
   },
   {
+    id: 'checkers',
+    title: 'Checkers',
+    emoji: '⚫',
+    description: 'International draughts on 10×10: forced captures and flying kings.',
+    status: 'live',
+    module: './checkers',
+  },
+  {
     id: 'storm',
     title: 'Storm Royale',
     emoji: '🌪️',

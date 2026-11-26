@@ -80,6 +80,25 @@ const GAMES = {
     ],
   },
 
+  checkers: {
+    label: 'Checkers',
+    categories: [
+      {
+        id: 'theme',
+        name: 'Board themes',
+        // Same idea as chess: two square colours plus the page background wash.
+        items: [
+          { id: 'classic', n: 'Classic',   p: 0,   light: '#e8d6b0', dark: '#8a5a2b', bg: '#1a1208' },
+          { id: 'slate',   n: 'Slate',     p: 100, light: '#cbd5e1', dark: '#475569', bg: '#0f172a' },
+          { id: 'emerald', n: 'Emerald',   p: 150, light: '#e7f5ec', dark: '#3f8f5f', bg: '#0d1f16' },
+          { id: 'mono',    n: 'Mono',      p: 200, light: '#e8e8e8', dark: '#5c5c5c', bg: '#101010' },
+          { id: 'ocean',   n: 'Ocean',     p: 250, light: '#d7ecf5', dark: '#2f6f8f', bg: '#0a1a26' },
+          { id: 'nebula',  n: 'Nebula',    p: 400, light: '#e9d5ff', dark: '#6d28d9', bg: '#14061f' },
+        ],
+      },
+    ],
+  },
+
   slither: {
     label: 'Slither',
     categories: [
@@ -105,6 +124,7 @@ const GAMES = {
 const STARTERS = {
   storm: { colour: 'gold', trail: 'none', bullet: 'default' },
   chess: { theme: 'classic' },
+  checkers: { theme: 'classic' },
   slither: { skin: 'classic' },
 };
 
