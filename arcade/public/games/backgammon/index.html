@@ -10,7 +10,7 @@
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,var(--bg,#1b1408) 0,#0b0f1a 60%);color:#fff;font-family:system-ui,sans-serif;transition:background .4s}
   [hidden]{display:none!important}
-  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  .wrap{max-width:1340px;margin:0 auto;padding:18px 16px 40px}
   header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   header h1{display:flex;align-items:center;gap:10px;margin:0;font-size:26px;letter-spacing:2px;flex:1}
   .info{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);
@@ -43,7 +43,7 @@
   .game{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;justify-content:center;margin-top:16px;
     /* Wide enough for a 2:1 board beside the panel on a desktop, and still a
        full-width board on a phone. */
-    --bw:min(96vw,780px,max(340px,calc((100vh - 290px) * 2.05)))}
+    --bw:min(96vw,900px,max(340px,calc((100vh - 290px) * 1.72)))}
   .left{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
 
   /* One bar per side of the table: black at the top, white at the bottom, with
@@ -55,26 +55,30 @@
   .pbar .ps{font-size:15px;font-weight:800;color:#f5c451;min-width:26px;text-align:right}
   .pbar .ps::after{content:' pts';font-size:10px;opacity:.6;font-weight:600}
   .pdot{width:15px;height:15px;border-radius:50%;flex:none}
-  .pdot.w{background:radial-gradient(circle at 34% 28%,#fff,#e6e6e6 62%,#b5b5b5);box-shadow:0 1px 2px #0007,inset 0 0 0 2px #ffffffaa}
-  .pdot.b{background:radial-gradient(circle at 34% 28%,#6b6b6b,#262626 62%,#070707);box-shadow:0 1px 2px #0009,inset 0 0 0 2px #ffffff33}
+  .pdot.w{background:radial-gradient(circle at 34% 28%,#fff,#e6e6e6 62%,#b5b5b5);box-shadow:0 1px 2px #0007,inset 0 0 0 2px #ffffffaa,0 0 0 1px #6b4a2c66}
+  .pdot.b{background:radial-gradient(circle at 34% 28%,#6b6b6b,#262626 62%,#070707);box-shadow:0 1px 2px #0009,inset 0 0 0 2px #ffffff33,0 0 0 1px #ffffff2e}
 
-  .board{width:var(--bw);aspect-ratio:2.05/1;display:grid;padding:5px;
+    .board{width:var(--bw);aspect-ratio:1.72/1;display:grid;padding:5px;
     grid-template-columns:repeat(6,1fr) .72fr repeat(6,1fr) 1fr;grid-template-rows:1fr 1fr;
-    background:var(--frame,#4a3018);border:2px solid #00000066;border-radius:12px;
+    background:var(--frame,#7a5630);border:2px solid #00000044;border-radius:12px;
     box-shadow:0 12px 32px #0007,inset 0 0 0 3px #ffffff10;user-select:none;-webkit-user-select:none}
   .pt{position:relative;min-width:0;min-height:0}
   .pt .tri{position:absolute;inset:0}
   .pt.top .tri{clip-path:polygon(0 0,100% 0,50% 100%)}
   .pt.btm .tri{clip-path:polygon(0 100%,100% 100%,50% 0)}
-  .tri.a{background:var(--sq-light,#e8d6b0)}
-  .tri.b{background:var(--sq-dark,#8a5a2b)}
+  .tri.a{background:var(--sq-light,#f6ecd8)}
+  .tri.b{background:var(--sq-dark,#c39a63)}
   .pt .stack{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;padding:1% 0}
   .pt.top .stack{flex-direction:column;justify-content:flex-start}
   .pt.btm .stack{flex-direction:column-reverse;justify-content:flex-start}
   .ck{height:19%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;
     font-weight:800;font-size:calc(var(--bw) / 52);line-height:1}
-  .ck.w{background:radial-gradient(circle at 34% 28%,#fff,#e6e6e6 62%,#b5b5b5);box-shadow:0 2px 3px #0007,inset 0 0 0 2px #ffffffaa;color:#3a3a3a}
-  .ck.b{background:radial-gradient(circle at 34% 28%,#6b6b6b,#262626 62%,#070707);box-shadow:0 2px 3px #0009,inset 0 0 0 2px #ffffff26;color:#eee}
+  /* A dark hairline around the light checkers and a light one around the dark
+     ones, so each stone reads against both point colours. */
+  .ck.w{background:radial-gradient(circle at 34% 28%,#fff,#e6e6e6 62%,#b5b5b5);
+    box-shadow:0 2px 4px #0008,inset 0 0 0 2px #ffffffaa,0 0 0 1px #6b4a2c66;color:#3a3a3a}
+  .ck.b{background:radial-gradient(circle at 34% 28%,#6b6b6b,#262626 62%,#070707);
+    box-shadow:0 2px 4px #0009,inset 0 0 0 2px #ffffff33,0 0 0 1px #ffffff2e;color:#eee}
   /* Highlights follow the triangle, not the square column around it. */
   .pt .tri::before{content:'';position:absolute;inset:0;background:transparent}
   .pt.tgt .tri::before{background:#30d15859}
@@ -87,13 +91,13 @@
   .dieon{position:absolute;left:50%;transform:translateX(-50%);top:54%;min-width:18px;height:18px;padding:0 4px;border-radius:5px;
     background:#30d158;color:#04210d;font:800 11px/18px system-ui;text-align:center;z-index:3;pointer-events:none;box-shadow:0 2px 6px #0008}
   .pt.btm .dieon{top:auto;bottom:54%}
-  .bar{grid-column:7;grid-row:1/span 2;position:relative;background:var(--frame-d,#2a1a0c);margin:0 2px;border-radius:6px;
+  .bar{grid-column:7;grid-row:1/span 2;position:relative;background:var(--frame-d,#5f4326);margin:0 2px;border-radius:6px;
     display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4% 0;cursor:default}
   .bar .bslot{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
   .bar .bslot .ck{height:auto;width:88%}
   .bar.sel{box-shadow:inset 0 0 0 3px #30d158}
   .bar.src{box-shadow:inset 0 0 0 3px #30d15866}
-  .tray{grid-column:14;grid-row:1/span 2;display:flex;flex-direction:column;background:var(--frame-d,#2a1a0c);
+  .tray{grid-column:14;grid-row:1/span 2;display:flex;flex-direction:column;background:var(--frame-d,#5f4326);
     margin-left:2px;border-radius:6px;overflow:hidden}
   .tray .half{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0}
   .tray .half .ck{height:auto;width:52%}

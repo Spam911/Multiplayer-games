@@ -109,7 +109,7 @@ const GAMES = {
         // points set separately: light/dark for the points, frame/inner for the
         // board and the bar.
         items: [
-          { id: 'classic', n: 'Classic',   p: 0,   light: '#e8d6b0', dark: '#8a5a2b', bg: '#1b1408', frame: '#4a3018', inner: '#2a1a0c' },
+          { id: 'classic', n: 'Classic',   p: 0,   light: '#f6ecd8', dark: '#c39a63', bg: '#1b1408', frame: '#7a5630', inner: '#5f4326' },
           { id: 'slate',   n: 'Slate',     p: 100, light: '#cbd5e1', dark: '#475569', bg: '#0f172a', frame: '#1e293b', inner: '#111a29' },
           { id: 'emerald', n: 'Emerald',   p: 150, light: '#e7f5ec', dark: '#3f8f5f', bg: '#0d1f16', frame: '#143726', inner: '#0a1a12' },
           { id: 'mono',    n: 'Mono',      p: 200, light: '#e8e8e8', dark: '#5c5c5c', bg: '#101010', frame: '#262626', inner: '#151515' },
