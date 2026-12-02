@@ -12,6 +12,7 @@ const XP = {
   slither: { perFood: 2, perScore: 4, win: 120, max: 400 },
   chess:   { win: 150, draw: 60, loss: 25, resign: 10, max: 200 },
   checkers: { win: 130, draw: 55, loss: 20, resign: 8, max: 180 },
+  backgammon: { win: 160, gammon: 70, backgammon: 140, cube: 4, loss: 20, resign: 8, max: 340 },
   storm:   { perKill: 35, survive: 40, placeBonus: [200, 120, 80, 60, 45, 35, 25, 20, 15, 10], max: 700 },
 };
 
@@ -38,6 +39,18 @@ function reward(account, gameId, payload = {}) {
     const draw = payload.result === 'draw';
     xp = win ? rule.win : draw ? rule.draw : payload.result === 'resign' ? rule.resign : rule.loss;
     detail = { result: payload.result, opponent: payload.opponent || null };
+  } else if (gameId === 'backgammon') {
+    // A gammon or backgammon is worth more than a single point and each double
+    // of the cube adds a little, capped so a 64 never dwarfs the ranking. The
+    // match points themselves (base x cube) stay on the board score, not here.
+    win = payload.result === 'win';
+    const kind = payload.kind || 'single';
+    const cube = Math.max(1, Math.min(64, payload.cube | 0));
+    xp = win
+      ? rule.win + (kind === 'gammon' ? rule.gammon : kind === 'backgammon' ? rule.backgammon : 0)
+        + Math.min(40, (cube - 1) * rule.cube)
+      : payload.result === 'resign' ? rule.resign : rule.loss;
+    detail = { result: payload.result, kind, cube, points: payload.points | 0, opponent: payload.opponent || null };
   } else if (gameId === 'storm') {
     const kills = Math.max(0, payload.kills | 0);
     const place = Math.max(1, payload.place | 0);

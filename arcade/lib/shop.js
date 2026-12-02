@@ -99,6 +99,27 @@ const GAMES = {
     ],
   },
 
+  backgammon: {
+    label: 'Backgammon',
+    categories: [
+      {
+        id: 'theme',
+        name: 'Board themes',
+        // Same idea as chess and checkers, with the wooden frame around the
+        // points set separately: light/dark for the points, frame/inner for the
+        // board and the bar.
+        items: [
+          { id: 'classic', n: 'Classic',   p: 0,   light: '#e8d6b0', dark: '#8a5a2b', bg: '#1b1408', frame: '#4a3018', inner: '#2a1a0c' },
+          { id: 'slate',   n: 'Slate',     p: 100, light: '#cbd5e1', dark: '#475569', bg: '#0f172a', frame: '#1e293b', inner: '#111a29' },
+          { id: 'emerald', n: 'Emerald',   p: 150, light: '#e7f5ec', dark: '#3f8f5f', bg: '#0d1f16', frame: '#143726', inner: '#0a1a12' },
+          { id: 'mono',    n: 'Mono',      p: 200, light: '#e8e8e8', dark: '#5c5c5c', bg: '#101010', frame: '#262626', inner: '#151515' },
+          { id: 'ocean',   n: 'Ocean',     p: 250, light: '#d7ecf5', dark: '#2f6f8f', bg: '#0a1a26', frame: '#12435a', inner: '#08131d' },
+          { id: 'nebula',  n: 'Nebula',    p: 400, light: '#e9d5ff', dark: '#6d28d9', bg: '#14061f', frame: '#331357', inner: '#1c0a30' },
+        ],
+      },
+    ],
+  },
+
   slither: {
     label: 'Slither',
     categories: [
@@ -125,6 +146,7 @@ const STARTERS = {
   storm: { colour: 'gold', trail: 'none', bullet: 'default' },
   chess: { theme: 'classic' },
   checkers: { theme: 'classic' },
+  backgammon: { theme: 'classic' },
   slither: { skin: 'classic' },
 };
 

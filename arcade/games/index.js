@@ -38,5 +38,13 @@ module.exports = [
     module: './storm',
     maxPayload: 2048,
   },
+  {
+    id: 'backgammon',
+    title: 'Backgammon',
+    emoji: '🎲',
+    description: 'Roll, hit and bear off: race a friend around the board.',
+    status: 'live',
+    module: './backgammon',
+  },
   { id: 'soon2', title: 'Coming soon', emoji: '🎯', description: 'Another one is being planned.', status: 'soon' },
 ];

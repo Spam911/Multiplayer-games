@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backgammon</title>
+<link rel="stylesheet" href="/account.css">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,var(--bg,#1b1408) 0,#0b0f1a 60%);color:#fff;font-family:system-ui,sans-serif;transition:background .4s}
+  [hidden]{display:none!important}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{display:flex;align-items:center;gap:10px;margin:0;font-size:26px;letter-spacing:2px;flex:1}
+  .info{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);
+    color:#cfe0ff;font:italic 700 15px/1 Georgia,serif;cursor:pointer;transition:.15s}
+  .info:hover{border-color:#30d158;color:#fff;background:rgba(48,209,88,.18)}
+  .back{color:#cfe0ff;text-decoration:none;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);font-size:13px;white-space:nowrap}
+  .back:hover{border-color:#30d158;color:#fff}
+  .conn{font-size:13px;padding:4px 10px;border-radius:99px;background:#22305a}
+  .conn.ok{background:#14532d}
+  .conn.bad{background:#7f1d1d}
+  h2{font-size:18px;margin:26px 0 10px}
+  #banners{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#1b2750;border:2px solid #3b5bdb}
+  .banner.wait{border-color:#555;background:#161d36}
+  .banner span{flex:1;min-width:140px}
+  .btn{padding:8px 16px;border:0;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;background:#30d158;color:#04210d}
+  .btn.sec{background:#2c3a5c;color:#fff}
+  .btn.red{background:#ff453a;color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row2{display:flex;gap:8px}
+  .row2 .btn{flex:1}
+  .prow{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:#121a30;border:2px solid #22305a}
+  .pname{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:12px;padding:3px 9px;border-radius:99px}
+  .badge.idle{background:#14532d}
+  .badge.playing{background:#5c3b00}
+  #empty{opacity:.7;line-height:1.5}
+
+  /* ---- board ---- */
+  .game{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;justify-content:center;margin-top:16px;
+    /* Wide enough for a 2:1 board beside the panel on a desktop, and still a
+       full-width board on a phone. */
+    --bw:min(96vw,780px,max(340px,calc((100vh - 290px) * 2.05)))}
+  .left{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+
+  /* One bar per side of the table: black at the top, white at the bottom, with
+     the running match score next to the name. */
+  .pbar{display:flex;align-items:center;gap:9px;width:var(--bw);padding:6px 12px;border-radius:10px;
+    background:#121a30;border:2px solid #22305a;font-weight:600;font-size:14px}
+  .pbar.turn{border-color:#30d158;box-shadow:0 0 0 3px #30d15822}
+  .pbar .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pbar .ps{font-size:15px;font-weight:800;color:#f5c451;min-width:26px;text-align:right}
+  .pbar .ps::after{content:' pts';font-size:10px;opacity:.6;font-weight:600}
+  .pdot{width:15px;height:15px;border-radius:50%;flex:none}
+  .pdot.w{background:radial-gradient(circle at 34% 28%,#fff,#e6e6e6 62%,#b5b5b5);box-shadow:0 1px 2px #0007,inset 0 0 0 2px #ffffffaa}
+  .pdot.b{background:radial-gradient(circle at 34% 28%,#6b6b6b,#262626 62%,#070707);box-shadow:0 1px 2px #0009,inset 0 0 0 2px #ffffff33}
+
+  .board{width:var(--bw);aspect-ratio:2.05/1;display:grid;padding:5px;
+    grid-template-columns:repeat(6,1fr) .72fr repeat(6,1fr) 1fr;grid-template-rows:1fr 1fr;
+    background:var(--frame,#4a3018);border:2px solid #00000066;border-radius:12px;
+    box-shadow:0 12px 32px #0007,inset 0 0 0 3px #ffffff10;user-select:none;-webkit-user-select:none}
+  .pt{position:relative;min-width:0;min-height:0}
+  .pt .tri{position:absolute;inset:0}
+  .pt.top .tri{clip-path:polygon(0 0,100% 0,50% 100%)}
+  .pt.btm .tri{clip-path:polygon(0 100%,100% 100%,50% 0)}
+  .tri.a{background:var(--sq-light,#e8d6b0)}
+  .tri.b{background:var(--sq-dark,#8a5a2b)}
+  .pt .stack{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;padding:1% 0}
+  .pt.top .stack{flex-direction:column;justify-content:flex-start}
+  .pt.btm .stack{flex-direction:column-reverse;justify-content:flex-start}
+  .ck{height:19%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;
+    font-weight:800;font-size:calc(var(--bw) / 52);line-height:1}
+  .ck.w{background:radial-gradient(circle at 34% 28%,#fff,#e6e6e6 62%,#b5b5b5);box-shadow:0 2px 3px #0007,inset 0 0 0 2px #ffffffaa;color:#3a3a3a}
+  .ck.b{background:radial-gradient(circle at 34% 28%,#6b6b6b,#262626 62%,#070707);box-shadow:0 2px 3px #0009,inset 0 0 0 2px #ffffff26;color:#eee}
+  /* Highlights follow the triangle, not the square column around it. */
+  .pt .tri::before{content:'';position:absolute;inset:0;background:transparent}
+  .pt.tgt .tri::before{background:#30d15859}
+  .pt.src .tri::before{background:#30d15840}
+  .pt.lastp .tri::before{background:#ffd60a4d}
+  .pt.sel .tri::before{background:#30d158a6}
+  .pt.src .stack{opacity:.75}
+  .pt.tgt{cursor:pointer}
+  .pt.tgt .stack{opacity:.55}
+  .dieon{position:absolute;left:50%;transform:translateX(-50%);top:54%;min-width:18px;height:18px;padding:0 4px;border-radius:5px;
+    background:#30d158;color:#04210d;font:800 11px/18px system-ui;text-align:center;z-index:3;pointer-events:none;box-shadow:0 2px 6px #0008}
+  .pt.btm .dieon{top:auto;bottom:54%}
+  .bar{grid-column:7;grid-row:1/span 2;position:relative;background:var(--frame-d,#2a1a0c);margin:0 2px;border-radius:6px;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4% 0;cursor:default}
+  .bar .bslot{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
+  .bar .bslot .ck{height:auto;width:88%}
+  .bar.sel{box-shadow:inset 0 0 0 3px #30d158}
+  .bar.src{box-shadow:inset 0 0 0 3px #30d15866}
+  .tray{grid-column:14;grid-row:1/span 2;display:flex;flex-direction:column;background:var(--frame-d,#2a1a0c);
+    margin-left:2px;border-radius:6px;overflow:hidden}
+  .tray .half{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0}
+  .tray .half .ck{height:auto;width:52%}
+  .tray .half b{font-size:10px;line-height:1.2;opacity:.85;white-space:nowrap;letter-spacing:0}
+  .tray .half.tgt{background:#30d15833;box-shadow:inset 0 0 0 3px #30d158;cursor:pointer}
+  .tray .half.offb{background:#00000033}
+  .tray .half.offw{background:#ffffff0d}
+
+  /* ---- panel ---- */
+  .panel{flex:1 1 240px;max-width:330px;min-width:210px;display:flex;flex-direction:column;gap:12px}
+  #status{padding:12px 14px;border-radius:12px;background:#121a30;border:2px solid #22305a;line-height:1.4}
+#status.over{border-color:#ffd60a}
+  #status .notice{display:block;font-size:13px;opacity:.8;margin-top:6px}
+  .cube{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:#121a30;border:2px solid #22305a}
+  .cube.hot{border-color:#f5c451}
+  .cface{width:34px;height:34px;flex:none;border-radius:8px;display:grid;place-items:center;
+    background:linear-gradient(150deg,#fff,#d9d9d9);color:#15203a;font:800 15px system-ui;box-shadow:0 2px 5px #0006}
+  .cube.hot .cface{background:linear-gradient(150deg,#fde68a,#f59e0b);color:#3b1d02}
+  .ctext{flex:1;min-width:120px;font-size:13px;line-height:1.35;opacity:.9}
+  .canswer{display:flex;gap:8px;width:100%}
+  .canswer .btn{flex:1}
+  .dice{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#121a30;border:2px solid #22305a;flex-wrap:wrap}
+  .dice .cap{font-size:12px;opacity:.6;margin-right:2px}
+  .die{width:32px;height:32px;border-radius:7px;background:#f4f4f4;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    padding:4px;gap:1px;flex:none;box-shadow:0 2px 5px #0006}
+  .die i{display:block;border-radius:50%}
+  .die i.on{background:#15203a}
+  .die.spent{opacity:.28}
+  #moves{height:190px;overflow-y:auto;padding:10px 12px;border-radius:12px;background:#121a30;border:2px solid #22305a;font-size:14px;line-height:1.65}
+  #moves .mv{display:flex;gap:8px;align-items:baseline}
+  #moves .mv.alt{opacity:.55}
+  #moves .mv i{width:8px;height:8px;border-radius:50%;flex:none;border:1px solid #888}
+  #moves .mv i.w{background:#f2f2f2}
+  #moves .mv i.b{background:#111}
+  #moves .mv span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #moves .mv em{font-size:11px;opacity:.55;font-style:normal}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,16,.8);z-index:10;padding:16px}
+  .modal{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px;border-radius:16px;background:#121a30;border:2px solid #22305a}
+  .modal input{padding:12px 16px;font-size:18px;border-radius:10px;border:2px solid #2c3a5c;background:#101830;color:#fff;width:240px;text-align:center;outline:none}
+  .rules{width:min(660px,100%);max-height:88vh;padding:0;gap:0;align-items:stretch;text-align:left;overflow:hidden}
+  .rhead{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:2px solid #22305a}
+  .rhead h2{margin:0;font-size:19px;flex:1}
+  .rhead .x{width:32px;height:32px;border-radius:8px;border:2px solid #2c3a5c;background:#1b2750;color:#fff;cursor:pointer;font-size:14px}
+  .rbody{overflow-y:auto;padding:6px 20px 22px;line-height:1.55;font-size:14px}
+  .rbody .lead{margin:12px 0 4px;opacity:.8}
+  .rbody h3{margin:18px 0 6px;font-size:15px;color:#9fd3a7;letter-spacing:.3px}
+  .rbody ul{margin:0;padding-left:20px}
+  .rbody li{margin:4px 0}
+  .rbody em{color:#ffd60a;font-style:normal;font-weight:600}
+  #toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:20;pointer-events:none}
+  .toast{padding:10px 16px;border-radius:10px;background:#2c3a5c;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+
+<div id="gate" class="overlay" hidden>
+  <div class="modal">
+    <div style="font-size:22px;font-weight:700">Choose a nickname</div>
+    <input id="gname" maxlength="16" placeholder="Nickname" autocomplete="off">
+    <button class="btn" id="gjoin">Join</button>
+  </div>
+</div>
+
+<div id="rules" class="overlay" hidden>
+  <div class="modal rules" role="dialog" aria-modal="true" aria-label="Rules of backgammon">
+    <div class="rhead">
+      <h2>Backgammon — the rules</h2>
+      <button class="x" id="rulesClose" aria-label="Close rules">✕</button>
+    </div>
+    <div class="rbody">
+      <p class="lead">Two players race fifteen checkers each around a 24-point board in opposite directions. The first to bring every checker home and bear them all off wins.</p>
+
+      <h3>Board and start</h3>
+      <ul>
+        <li>The points are numbered 1 to 24. <em>White</em> sits at the bottom and runs from point 24 down to point 1; <em>black</em> sits at the top and runs from 1 up to 24.</li>
+        <li>Point 1 and point 24 both hold two checkers, and the long diagonals are filled as drawn. Each side has fifteen checkers.</li>
+        <li>The game opens with one die each; whoever rolls higher moves first, playing those two dice. Here the server rolls for whoever is to move instead.</li>
+      </ul>
+
+      <h3>Moving</h3>
+      <ul>
+        <li>Roll two dice and move one checker by each number, in either order. A single checker may use both dice.</li>
+        <li>Doubles are played <em>four times</em>, so a 5-5 gives you four moves of five.</li>
+        <li>You may land on an empty point or on your own checkers. Landing on a single enemy checker — a <em>blot</em> — hits it: it goes to the bar and its owner must bring it back in before moving anything else.</li>
+        <li>You must play both dice when both can legally be played. If only one can be played, you must play the higher one. If neither can, you pass.</li>
+      </ul>
+
+      <h3>The bar</h3>
+      <ul>
+        <li>A hit checker waits on the bar and re-enters in the opponent's home board: white on points 19-24, black on points 1-6.</li>
+        <li>A checker may not enter on a point holding two or more enemy checkers. While you have a checker on the bar you may not move any other checker.</li>
+      </ul>
+
+      <h3>Bearing off</h3>
+      <ul>
+        <li>Once all fifteen of your checkers are in your home board — white on 1-6, black on 19-24 — you start removing them, rolling exactly the distance to the edge.</li>
+        <li>A die higher than the distance may take a checker from the furthest point back, but only when no checker stands closer to the edge.</li>
+        <li>If you roll a number you cannot use and every checker is home, you lose that die — you may not move a checker out of your home board to use it.</li>
+      </ul>
+
+      <h3>Winning and scoring</h3>
+      <ul>
+        <li>You win the moment your fifteenth checker comes off, and the game is worth <em>one point</em>.</li>
+        <li>If the loser never got into their own base — they have borne nothing off — that is a <em>gammon</em> and the game is worth <em>two</em>. If they still have a checker on the bar or in your home board it is a <em>backgammon</em>, worth <em>three</em>.</li>
+        <li>Whatever the game is worth is then multiplied by the doubling cube, so a gammon with the cube at 4 pays 8 and a backgammon at 8 pays 24.</li>
+        <li>Points are banked on the match score by your name. Hit <em>Rematch</em> and the score carries into the next game.</li>
+      </ul>
+
+      <h3>The doubling cube</h3>
+      <ul>
+        <li>The cube starts at <em>1</em> in the middle. Before you move on your turn you may double it to 2, 4, 8, 16… and the other player must take or pass.</li>
+        <li><em>Take</em>: the cube doubles, the game continues, and the cube now belongs to the taker — only they may double it again.</li>
+        <li><em>Pass</em>: the game ends immediately and the doubler wins what the game was worth <em>before</em> the offer.</li>
+        <li>You can only turn the cube on your own turn, before you move, and only while you own it.</li>
+      </ul>
+
+      <h3>Playing here</h3>
+      <ul>
+        <li>Click one of your checkers, then a point lit up in green. The number on it is the die the move uses.</li>
+        <li>Keep clicking while you still owe dice: only moves that lead to a complete legal turn light up, and your turn is sent as soon as the last die is played.</li>
+        <li>Click your checker on the bar to re-enter it, and the tray on the right to bear a checker off.</li>
+        <li>The cube sits under the status: its value, who owns it, and the Double button when it is yours to turn.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Lobby</a>
+    <h1>🎲 BACKGAMMON <button class="info" id="rulesBtn" title="Rules of backgammon" aria-label="Show the rules">i</button></h1>
+    <span id="acctChip" class="conn bad" style="cursor:pointer">👤 …</span>
+    <span id="shopBtn" class="conn ok" style="cursor:pointer" title="Buy board themes">🛒 Shop</span>
+    <span id="conn" class="conn bad">Connecting…</span>
+  </header>
+
+  <div id="banners"></div>
+
+  <section id="vLobby">
+    <h2>Players online <span id="pcount"></span></h2>
+    <div id="plist"></div>
+    <p id="empty">No one else is online yet. Share the link with a friend, or open this page on another device to try it out.</p>
+  </section>
+
+  <section id="vGame" hidden>
+    <div class="game">
+      <div class="left">
+        <div class="pbar" id="topBar">
+          <span class="pdot b"></span><span class="pn" id="topName"></span>
+          <b class="ps" id="topScore" title="Match score">0</b>
+        </div>
+        <div class="board" id="board"></div>
+        <div class="pbar" id="botBar">
+          <span class="pdot w"></span><span class="pn" id="botName"></span>
+          <b class="ps" id="botScore" title="Match score">0</b>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="status"></div>
+        <div class="cube" id="cubeBox">
+          <span class="cface" id="cubeVal" title="Doubling cube">1</span>
+          <span class="ctext" id="cubeText"></span>
+          <button class="btn" id="doubleBtn" hidden>Double</button>
+          <span class="canswer" id="doubleAnswer" hidden>
+            <button class="btn" id="takeBtn">Take</button>
+            <button class="btn sec" id="passBtn">Pass</button>
+          </span>
+        </div>
+        <div class="dice" id="diceBox"></div>
+        <div id="moves"></div>
+        <div class="row2">
+          <button class="btn red" id="resign">Resign</button>
+          <button class="btn" id="rematch" hidden>Rematch</button>
+        </div>
+        <button class="btn sec" id="backBtn" hidden>Back to players</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="/account.js"></script>
+<script src="/account-ui.js"></script>
+<script src="/shop-ui.js"></script>
+
+<script>
+// Identifies this tab so a resume token stored in sessionStorage (which every
+// tab of this origin shares) is only honoured by the tab that saved it.
+const TAB_ID = Math.random().toString(36).slice(2);
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+let name = (localStorage.getItem('nickname') || '').trim();
+let ws = null, me = null, players = [], state = null, out = null;
+let moves = [];        // legal next steps for the turn being played
+let prefix = [];       // steps picked so far this turn
+let selected = null;   // the "from" picked (0 is the bar)
+let roll = [];         // the dice rolled this turn, doubles expanded
+let remaining = [];    // dice still in hand
+const incoming = new Map();
+
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const expandDice = d => (d.length === 2 && d[0] === d[1] ? [d[0], d[0], d[0], d[0]] : d.slice());
+const sameSteps = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length &&
+  a.every((s, i) => s.from === b[i].from && s.to === b[i].to);
+
+// ---------- helpers ----------
+function toast(text) {
+  const t = el('div', 'toast', text);
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function setConn(text, ok) {
+  $('conn').textContent = text;
+  $('conn').className = 'conn ' + (ok ? 'ok' : 'bad');
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+function dieFor(from, to) {
+  const m = moves.find(x => x.from === from && x.to === to);
+  return m ? m.die : null;
+}
+function dieFrom(from) { return moves.some(m => m.from === from); }
+
+// ---------- connection ----------
+function connect() {
+  setConn('Connecting…', false);
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/backgammon`);
+  ws.onopen = () => {
+    const mine = sessionStorage.getItem('backgammon-token-owner');
+    const stored = sessionStorage.getItem('backgammon-token');
+    const token = (mine === TAB_ID && stored) ? stored : undefined;
+    send({ t: 'hello', name: Account.nickname(name), token });
+  };
+  ws.onmessage = ev => handle(JSON.parse(ev.data));
+  ws.onclose = () => {
+    setConn('Disconnected — reconnecting…', false);
+    incoming.clear(); out = null; renderBanners(); renderPlayers();
+    setTimeout(connect, 1500);
+  };
+}
+
+function handle(m) {
+  switch (m.t) {
+    case 'welcome':
+      me = { id: m.id, name: m.name };
+      sessionStorage.setItem('backgammon-token', m.token);
+      sessionStorage.setItem('backgammon-token-owner', TAB_ID);
+      setConn('Online as ' + m.name, true);
+      if (m.account && Account.user) Account.load().then(paintAccount);
+      break;
+    case 'reward':
+      Account.rewardToast(m.reward);
+      Account.load().then(paintAccount);
+      break;
+    case 'players': players = m.list; renderPlayers(); break;
+    case 'incoming': incoming.set(m.cid, m.from); renderBanners(); break;
+    case 'incoming_end': incoming.delete(m.cid); renderBanners(); break;
+    case 'outgoing': out = { cid: m.cid, to: m.to }; renderBanners(); renderPlayers(); break;
+    case 'outgoing_end': {
+      if (m.cid && (!out || out.cid !== m.cid)) break;
+      out = null;
+      const why = {
+        declined: `${m.name} declined your challenge`,
+        expired: `${m.name} didn't answer in time`,
+        busy: `${m.name} is already in a game`,
+        offline: `${m.name} went offline`,
+      }[m.reason];
+      if (why) toast(why);
+      renderBanners(); renderPlayers();
+      break;
+    }
+    case 'state': {
+      state = m; selected = null; prefix = []; out = null;
+      roll = expandDice(m.dice || []);
+      remaining = (!m.over && m.turn === m.color) ? roll.slice() : [];
+      moves = Array.isArray(m.moves) ? m.moves : [];
+      renderBanners(); renderPlayers(); showView(); renderBoard(); renderPanel();
+      break;
+    }
+    case 'options': {
+      if (!state || !sameSteps(m.steps, prefix)) break;   // an answer for an older turn
+      moves = Array.isArray(m.moves) ? m.moves : [];
+      remaining = Array.isArray(m.dice) ? m.dice : [];
+      renderBoard(); renderPanel();
+      if (prefix.length && !moves.length) submitTurn();
+      break;
+    }
+    case 'error':
+      toast(m.msg);
+      prefix = []; selected = null;
+      moves = state && Array.isArray(state.moves) ? state.moves : [];
+      remaining = roll.slice();
+      renderBoard(); renderPanel();
+      break;
+  }
+}
+
+// ---------- lobby UI ----------
+function renderPlayers() {
+  const list = $('plist');
+  list.textContent = '';
+  const others = players.filter(p => !me || p.id !== me.id)
+    .sort((a, b) => a.status === b.status ? a.name.localeCompare(b.name) : (a.status === 'idle' ? -1 : 1));
+  $('pcount').textContent = others.length ? `(${others.length})` : '';
+  $('empty').hidden = others.length > 0;
+  for (const p of others) {
+    const row = el('div', 'prow');
+    row.append(el('span', 'pname', p.name), el('span', 'badge ' + p.status, p.status === 'idle' ? 'Available' : 'In game'));
+    const b = el('button', 'btn');
+    b.dataset.id = p.id;
+    if (out && out.to.id === p.id) { b.textContent = 'Requested'; b.disabled = true; }
+    else { b.textContent = 'Challenge'; b.disabled = p.status !== 'idle'; }
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+}
+$('plist').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && !b.disabled) send({ t: 'challenge', to: +b.dataset.id });
+});
+
+function renderBanners() {
+  const box = $('banners');
+  box.textContent = '';
+  for (const [cid, from] of incoming) {
+    const d = el('div', 'banner');
+    const s = el('span'); s.append('🎲 ', Object.assign(el('b'), { textContent: from.name }), ' challenges you to a game!');
+    const acc = el('button', 'btn acc', 'Accept'), dec = el('button', 'btn sec dec', 'Decline');
+    acc.dataset.cid = dec.dataset.cid = cid;
+    d.append(s, acc, dec);
+    box.appendChild(d);
+  }
+  if (out) {
+    const d = el('div', 'banner wait');
+    const s = el('span'); s.append('Waiting for ', Object.assign(el('b'), { textContent: out.to.name }), ' to answer…');
+    d.append(s, el('button', 'btn sec cancel', 'Cancel'));
+    box.appendChild(d);
+  }
+  document.title = incoming.size ? '(!) Challenge — Backgammon' : 'Backgammon';
+  if (state && state.over) $('rematch').hidden = !!out;
+}
+$('banners').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.classList.contains('cancel')) { send({ t: 'cancel' }); out = null; renderBanners(); renderPlayers(); return; }
+  const cid = +b.dataset.cid;
+  send({ t: 'respond', cid, accept: b.classList.contains('acc') });
+  incoming.delete(cid); renderBanners();
+});
+
+function showView() {
+  $('vLobby').hidden = !!state;
+  $('vGame').hidden = !state;
+}
+
+// ---------- board ----------
+// Point layout, as on a real board: 13-18 across the top left, 19-24 across the
+// top right, 12 down to 7 along the bottom left and 6 down to 1 along the
+// bottom right, with the bar between the halves and the trays at the right.
+const COLS = [
+  { row: 1, col: 1, p: 13 }, { row: 1, col: 2, p: 14 }, { row: 1, col: 3, p: 15 },
+  { row: 1, col: 4, p: 16 }, { row: 1, col: 5, p: 17 }, { row: 1, col: 6, p: 18 },
+  { row: 1, col: 8, p: 19 }, { row: 1, col: 9, p: 20 }, { row: 1, col: 10, p: 21 },
+  { row: 1, col: 11, p: 22 }, { row: 1, col: 12, p: 23 }, { row: 1, col: 13, p: 24 },
+  { row: 2, col: 1, p: 12 }, { row: 2, col: 2, p: 11 }, { row: 2, col: 3, p: 10 },
+  { row: 2, col: 4, p: 9 }, { row: 2, col: 5, p: 8 }, { row: 2, col: 6, p: 7 },
+  { row: 2, col: 8, p: 6 }, { row: 2, col: 9, p: 5 }, { row: 2, col: 10, p: 4 },
+  { row: 2, col: 11, p: 3 }, { row: 2, col: 12, p: 2 }, { row: 2, col: 13, p: 1 },
+];
+
+function renderBoard() {
+  const S = state;
+  if (!S) return;
+  const myTurn = !S.over && S.turn === S.color;
+  const html = [];
+
+  for (const { row, col, p } of COLS) {
+    const v = S.points[p - 1] || 0;
+    const n = Math.abs(v);
+    const owner = v > 0 ? 'w' : v < 0 ? 'b' : null;
+    const cls = ['pt', row === 1 ? 'top' : 'btm'];
+    if (selected === p) cls.push('sel');
+    else if (myTurn && selected === null && dieFrom(p)) cls.push('src');
+    const die = selected !== null ? dieFor(selected, p) : null;
+    if (die !== null) cls.push('tgt');
+    if (S.last && S.last.steps && S.last.steps.some(s => s.from === p || s.to === p)) cls.push('lastp');
+
+    const idx = col <= 6 ? col : col - 7;
+    let inner = `<span class="tri ${idx % 2 ? 'a' : 'b'}"></span>`;
+    if (n) {
+      const show = Math.min(n, 5);
+      let stack = '';
+      for (let i = 0; i < show; i++) {
+        const label = (i === show - 1 && n > 5) ? n : '';
+        stack += `<span class="ck ${owner}">${label}</span>`;
+      }
+      inner += `<span class="stack">${stack}</span>`;
+    }
+    if (die !== null) inner += `<span class="dieon">${die}</span>`;
+    html.push(`<div class="${cls.join(' ')}" data-p="${p}" style="grid-row:${row};grid-column:${col}">${inner}</div>`);
+  }
+
+  // the bar
+  const barCls = ['bar'];
+  if (selected === 0) barCls.push('sel');
+  else if (myTurn && selected === null && dieFrom(0)) barCls.push('src');
+  html.push(`<div class="${barCls.join(' ')}" data-p="0">
+    <div class="bslot">${S.bar.b ? `<span class="ck b">${S.bar.b > 1 ? S.bar.b : ''}</span>` : ''}</div>
+    <div class="bslot">${S.bar.w ? `<span class="ck w">${S.bar.w > 1 ? S.bar.w : ''}</span>` : ''}</div>
+  </div>`);
+
+  // the trays
+  const off = selected !== null && dieFor(selected, 0) !== null;
+  const mineOff = S.color === 'w' ? 'w' : 'b';
+  html.push(`<div class="tray">
+    <div class="half offb${off && mineOff === 'b' ? ' tgt' : ''}" data-off="b">
+      <span class="ck b"></span><b>${S.off.b} off</b>
+    </div>
+    <div class="half offw${off && mineOff === 'w' ? ' tgt' : ''}" data-off="w">
+      <span class="ck w"></span><b>${S.off.w} off</b>
+    </div>
+  </div>`);
+
+  $('board').innerHTML = html.join('');
+}
+
+// ---------- panel ----------
+function statusText(S) {
+  if (S.over) {
+    const won = S.result === (S.color === 'w' ? '1-0' : '0-1');
+    if (S.kind === 'resignation') return won ? `Your opponent resigned — you banked ${S.score}.` : `You resigned — ${S.opp} banked ${S.score}.`;
+    if (S.kind === 'disconnect') return won ? `Your opponent disconnected — you banked ${S.score}.` : 'You were disconnected and forfeited.';
+    if (S.kind === 'double') return won ? `You won ${S.score} — ${S.opp} passed the double.` : `${S.opp} won ${S.score} — you passed the double.`;
+    const base = S.kind === 'backgammon' ? 3 : S.kind === 'gammon' ? 2 : 1;
+    const label = S.kind === 'backgammon' ? 'a backgammon (3×)' : S.kind === 'gammon' ? 'a gammon (2×)' : 'a single';
+    return (won ? 'You won ' : `${S.opp} won `) + `${label} with the cube at ${S.cube} — ${S.score} points.`;
+  }
+  if (S.offer) {
+    return S.offer.byMe
+      ? `You doubled to ${S.offer.value}. Waiting for ${S.opp}…`
+      : `${S.opp} doubled to ${S.offer.value} — take it or pass.`;
+  }
+  const mine = S.turn === S.color;
+  let t = mine
+    ? (prefix.length ? 'Keep going — you still owe dice.' : 'Your turn — pick a checker, then a green-lit point.')
+    : `${S.opp} is rolling…`;
+  if (!S.oppOnline) t += ' Opponent disconnected — waiting up to 60 s.';
+  return t;
+}
+
+// The two name bars around the board: black on top, white at the bottom, each
+// with the match score banked so far.
+function renderBars() {
+  const S = state;
+  if (!S) return;
+  const isWhite = S.color === 'w';
+  const white = { name: isWhite ? S.me : S.opp, score: isWhite ? S.match.me : S.match.opp, me: isWhite };
+  const black = { name: isWhite ? S.opp : S.me, score: isWhite ? S.match.opp : S.match.me, me: !isWhite };
+  $('topName').textContent = black.name + (black.me ? ' (you)' : '');
+  $('topScore').textContent = black.score;
+  $('botName').textContent = white.name + (white.me ? ' (you)' : '');
+  $('botScore').textContent = white.score;
+  $('topBar').classList.toggle('turn', !S.over && S.turn === 'b');
+  $('botBar').classList.toggle('turn', !S.over && S.turn === 'w');
+}
+
+// The doubling cube: its value, who may turn it, and the offer waiting for an
+// answer.
+function renderCube() {
+  const S = state;
+  if (!S) return;
+  $('cubeVal').textContent = S.cube;
+  let text;
+  if (S.offer) {
+    text = S.offer.byMe ? `Offered — waiting for ${S.opp}.` : `${S.opp} doubles to ${S.offer.value}.`;
+  } else if (S.over) {
+    text = 'Settled at the end of the game.';
+  } else if (S.cubeOwner === null) {
+    text = 'In the middle — either side may double.';
+  } else if (S.cubeOwner === 'me') {
+    text = 'Yours to double.';
+  } else {
+    text = `${S.opp} owns the cube.`;
+  }
+  $('cubeText').textContent = text;
+  $('cubeBox').classList.toggle('hot', !!S.offer);
+  $('doubleBtn').hidden = !S.canDouble;
+  $('doubleAnswer').hidden = !(S.offer && !S.offer.byMe);
+}
+
+function dieFace(v, spent) {
+  const on = new Set(PIPS[v] || []);
+  let cells = '';
+  for (let i = 0; i < 9; i++) cells += `<i class="${on.has(i) ? 'on' : ''}"></i>`;
+  return `<span class="die${spent ? ' spent' : ''}" title="${v}">${cells}</span>`;
+}
+
+function renderPanel() {
+  const S = state;
+  if (!S) return;
+  const st = $('status');
+  st.textContent = statusText(S);
+  st.classList.toggle('over', !!S.over);
+  if (S.notice && !S.over) {
+    const n = el('span', 'notice', S.notice);
+    st.appendChild(n);
+  }
+
+  const left = remaining.slice();
+  $('diceBox').innerHTML = !roll.length
+    ? '<span class="cap">No dice</span>'
+    : '<span class="cap">' + (S.turn === S.color ? 'Your dice' : 'Their dice') + '</span>' +
+      roll.map(v => {
+        const i = left.indexOf(v);
+        const spent = i < 0;
+        if (!spent) left.splice(i, 1);
+        return dieFace(v, spent || S.turn !== S.color);
+      }).join('');
+
+  const mv = $('moves');
+  mv.textContent = '';
+  for (const h of S.history || []) {
+    const row = el('div', 'mv' + (h.text === 'no legal move' ? ' alt' : ''));
+    const meta = h.dice && h.dice.length ? h.dice.join('-') + ' · ' + h.by : h.by;
+    row.append(el('i', h.by), el('span', '', h.text), el('em', '', meta));
+    mv.appendChild(row);
+  }
+  mv.scrollTop = mv.scrollHeight;
+
+  renderBars();
+  renderCube();
+  $('resign').hidden = !!S.over;
+  $('rematch').hidden = !S.over;
+  $('backBtn').hidden = !S.over;
+}
+
+// ---------- playing ----------
+function playStep(step) {
+  prefix = prefix.concat([step]);
+  selected = null;
+  moves = [];
+  renderBoard(); renderPanel();
+  send({ t: 'options', steps: prefix });
+}
+
+function submitTurn() {
+  const steps = prefix.slice();
+  prefix = []; selected = null; moves = [];
+  renderBoard(); renderPanel();
+  send({ t: 'move', steps });
+}
+
+function pick(p) {
+  if (selected === p) { selected = null; renderBoard(); return; }
+  if (selected !== null) {
+    const die = dieFor(selected, p);
+    if (die !== null) return playStep({ die, from: selected, to: p });
+  }
+  if (dieFrom(p)) { selected = p; renderBoard(); return; }
+  if (selected !== null) { selected = null; renderBoard(); return; }
+  toast('No legal move from there');
+}
+
+$('board').addEventListener('click', e => {
+  if (!state || state.over) return;
+  if (state.offer) { toast('Answer the double first'); return; }
+  if (state.turn !== state.color) { toast('Not your turn'); return; }
+  const offEl = e.target.closest('[data-off]');
+  if (offEl) {
+    if (offEl.dataset.off !== state.color) return;
+    if (selected === null) { toast('Pick a checker first'); return; }
+    const die = dieFor(selected, 0);
+    if (die === null) { toast('No bear-off move'); return; }
+    return playStep({ die, from: selected, to: 0 });
+  }
+  const cell = e.target.closest('[data-p]');
+  if (cell) pick(+cell.dataset.p);
+});
+
+$('doubleBtn').addEventListener('click', () => send({ t: 'double', act: 'offer' }));
+$('takeBtn').addEventListener('click', () => send({ t: 'double', act: 'take' }));
+$('passBtn').addEventListener('click', () => {
+  if (confirm('Pass the double? You lose this game at the current stake.')) send({ t: 'double', act: 'pass' });
+});
+$('resign').addEventListener('click', () => { if (confirm('Resign this game?')) send({ t: 'resign' }); });
+$('rematch').addEventListener('click', () => { out = null; send({ t: 'rematch' }); });
+$('backBtn').addEventListener('click', () => {
+  send({ t: 'leave' });
+  state = null; selected = null; prefix = []; moves = [];
+  showView(); renderPlayers();
+});
+
+// ---------- rules dialog ----------
+function openRules(open) { $('rules').hidden = !open; }
+$('rulesBtn').addEventListener('click', () => openRules(true));
+$('rulesClose').addEventListener('click', () => openRules(false));
+$('rules').addEventListener('click', e => { if (e.target === $('rules')) openRules(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') openRules(false); });
+
+// ---------- start ----------
+function begin() { $('gate').hidden = true; connect(); }
+
+// ---------- shop / board theme ----------
+// The equipped theme is pushed into CSS variables, so the board and the page
+// wash recolour without touching the drawing code.
+function applyTheme(theme) {
+  if (!theme) return;
+  const r = document.documentElement.style;
+  r.setProperty('--sq-light', theme.light);
+  r.setProperty('--sq-dark', theme.dark);
+  r.setProperty('--bg', theme.bg);
+  if (theme.frame) r.setProperty('--frame', theme.frame);
+  if (theme.inner) r.setProperty('--frame-d', theme.inner);
+}
+window.onShopChange = () => {
+  const eq = ShopUI.equipped('backgammon');
+  if (eq && eq.theme) applyTheme(eq.theme);
+};
+$('shopBtn').onclick = () => ShopUI.open('backgammon');
+// Order matters: the shop has to be read *after* the account is known, or it
+// loads as a guest and every owned item looks unowned.
+const applyEquippedTheme = () => {
+  const eq = ShopUI.equipped('backgammon');
+  if (eq && eq.theme) applyTheme(eq.theme);
+};
+
+// Account chip: sign in/out without leaving the page.
+const acctDialog = AccountUI.mount({ onChange() { location.reload(); } });
+function paintAccount() {
+  const u = Account.user;
+  const chip = $('acctChip');
+  chip.textContent = u ? `👤 ${u.name} · Lv ${u.level} · ⛁ ${u.tokens}` : '👤 Sign in';
+  chip.className = 'conn ' + (u ? 'ok' : 'bad');
+  chip.title = u ? `${u.xp} XP — click to sign out` : 'Sign in to save progress';
+  $('gname').disabled = !!u;
+  $('gname').placeholder = u ? 'Playing as ' + u.name : 'Nickname';
+  if (!$('gname').value) $('gname').value = Account.nickname(name);
+  name = Account.nickname(name);
+}
+$('acctChip').onclick = () => Account.user
+  ? Account.logout().then(() => location.reload())
+  : acctDialog.open('login');
+Account.load().then(paintAccount).then(async () => {
+  await ShopUI.reload();      // after the account, so owned items are visible
+  applyEquippedTheme();
+  // localStorage is shared by every tab, so show the name gate instead of
+  // auto-joining unless there is a real account.
+  const autoJoin = !!Account.user;
+  if (autoJoin) begin();
+  else {
+    $('gate').hidden = false;
+    const join = () => {
+      const typed = $('gname').value.trim().slice(0, 16);
+      const n = Account.user ? Account.nickname() : (typed || Account.nickname());
+      if (!n) return;
+      if (!Account.user) localStorage.setItem('nickname', n);
+      name = n; begin();
+    };
+    $('gjoin').onclick = join;
+    $('gname').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+  }
+});
+</script>
+</body>
+</html>
